@@ -53,3 +53,5 @@ jobs:
           path: video/main.mp4
           if-no-files-found: error
           retention-days: 14
+
+# Trigger build against the restored complete source.
