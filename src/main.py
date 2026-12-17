@@ -997,4 +997,106 @@ def fit_size(window: pygame.Surface, width: int, height: int) -> tuple[int, int]
     return max(160, round(width * fit)), max(284, round(height * fit))
 
 
-def present(window: pygame.Surface, canvas: pygame.Surface, size: tuple[int, int]) -> None:
+def present(window: pygame.Surface, canvas: pygame.Surface, size: tuple[int, int]) -> None:    if canvas.get_size() != size:
+        canvas = pygame.transform.smoothscale(canvas, size)
+    w, h = window.get_size()
+    window.fill(BACKGROUND)
+    window.blit(canvas, ((w - size[0]) // 2, (h - size[1]) // 2))
+    pygame.display.flip()
+
+
+def run_interactive(width: int, height: int) -> None:
+    window = open_window(width, height)
+    title = Path(__file__).name
+    pygame.display.set_caption(title)
+    painter = Painter(*fit_size(window, width, height))
+    export_painter: Painter | None = None
+    clock = pygame.time.Clock()
+    seconds, paused = 0.0, False
+    exporter: Exporter | None = None
+    clock.tick()
+
+    while True:
+        for event in pygame.event.get():
+            escape = event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
+            if event.type == pygame.QUIT or (escape and exporter is None):
+                if exporter:
+                    exporter.cancel()
+                return
+            if event.type != pygame.KEYDOWN:
+                continue
+            if escape:
+                exporter.cancel()
+                exporter = None
+                pygame.display.set_caption(f"{title} - kayıt iptal edildi")
+            elif exporter is None:
+                if event.key == pygame.K_SPACE:
+                    paused = not paused
+                elif event.key == pygame.K_r:
+                    seconds = 0.0
+                elif event.key == pygame.K_s:
+                    exporter = start_export("social" if event.mod & pygame.KMOD_SHIFT else "lossless")
+                    if exporter is None:
+                        pygame.display.set_caption(f"{title} - kayıt başlatılamadı (terminale bakın)")
+
+        size = fit_size(window, width, height)
+        if exporter:
+            export_painter = export_painter or Painter(width, height)
+            done = exporter.step(export_painter)
+            pygame.display.set_caption(f"{title} - kayıt {exporter.index}/{exporter.total}")
+            if done:
+                print(f"Kaydedildi: {exporter.path}")
+                pygame.display.set_caption(f"{title} - kaydedildi: {exporter.path.name}")
+                exporter = None
+            present(window, export_painter.canvas, size)
+            clock.tick()
+            continue
+
+        dt = min(clock.tick(FPS) / 1000.0, 0.1)
+        if not paused:
+            seconds += dt
+        if painter.size != size:
+            painter = Painter(*size)
+        started = time.perf_counter()
+        canvas = painter.draw(seconds)
+        painter.scene.adapt(time.perf_counter() - started)
+        present(window, canvas, size)
+
+
+def run_export(width: int, height: int, mode: str) -> None:
+    pygame.display.set_mode((1, 1), pygame.HIDDEN)
+    exporter = start_export(mode)
+    if exporter is None:
+        raise SystemExit(1)
+    try:
+        painter = Painter(width, height)
+        while not exporter.step(painter):
+            print(f"\rkare {exporter.index}/{exporter.total}", end="", flush=True)
+    except BaseException:
+        exporter.cancel()
+        raise
+    print(f"\nKaydedildi: {exporter.path}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Dönen lilyum buketi ve mavi kelebek")
+    parser.add_argument("--scale", type=float, default=VIDEO_SCALE, help="tuval ölçeği (2 = 4K)")
+    parser.add_argument("--export", choices=tuple(Exporter.MODES), help="tam döngüyü kaydet ve çık")
+    args = parser.parse_args()
+    if not 0.2 <= args.scale <= 4.0:
+        parser.error("--scale 0.2 ile 4 arasında olmalı")
+    width, height = (2 * round(v * args.scale / 2) for v in (WIDTH, HEIGHT))
+
+    os.environ.setdefault("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2")
+    pygame.init()
+    try:
+        if args.export:
+            run_export(width, height, args.export)
+        else:
+            run_interactive(width, height)
+    finally:
+        pygame.quit()
+
+
+if __name__ == "__main__":
+    main()
