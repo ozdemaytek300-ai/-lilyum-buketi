@@ -12,7 +12,7 @@ import pygame
 
 
 WIDTH, HEIGHT = 1080, 1920
-VIDEO_SCALE = 4 / 3
+VIDEO_SCALE = 1.0
 FPS = 30
 VIDEO_FOLDER = "video"
 LOOP_SECONDS = 11.0
@@ -72,7 +72,7 @@ RIBBON_LIGHT, RIBBON_DARK = (255, 236, 226), (176, 120, 124)
 MORPHO_LIGHT, MORPHO_BLUE, MORPHO_EDGE = (120, 222, 255), (26, 120, 246), (22, 34, 84)
 DUST_COLOR = (150, 226, 255)
 
-USERNAME = "halilcolak.dev"
+USERNAME = "Elif Yağmur Yılmazer"
 HUD_SIZE = 25
 HUD_MARGIN = 56
 HUD_COLOR = (190, 190, 190)
@@ -941,7 +941,7 @@ class Exporter:
     MODES = {
         "lossless": ("libx264rgb", "rgb24", ["-qp", "0", "-preset", "veryfast"]),
         "social": ("libx264", "yuv420p",
-                   ["-crf", "14", "-preset", "medium", "-movflags", "+faststart"]),
+                   ["-crf", "22", "-preset", "slow", "-movflags", "+faststart"]),
     }
 
     def __init__(self, mode: str):
