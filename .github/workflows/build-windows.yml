@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows EXE and MP4
 
 on:
   push:
@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 90
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -29,14 +30,26 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --windowed --onedir --name LilyumBuketi --collect-all pygame --collect-all numpy --collect-all imageio --collect-all imageio_ffmpeg src/main.py
 
-      - name: Package application
+      - name: Export original animation to MP4
+        run: |
+          python src/main.py --export social
+
+      - name: Package Windows application
         run: |
           Compress-Archive -Path dist/LilyumBuketi -DestinationPath LilyumBuketi-Windows.zip
 
-      - name: Upload Windows EXE
+      - name: Upload Windows EXE package
         uses: actions/upload-artifact@v4
         with:
           name: LilyumBuketi-Windows
           path: LilyumBuketi-Windows.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: LilyumBuketi-MP4
+          path: video/main.mp4
           if-no-files-found: error
           retention-days: 14
