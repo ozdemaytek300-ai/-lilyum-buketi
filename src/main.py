@@ -547,7 +547,6 @@ class Lilies:
     def stamen_normals(self, ids: np.ndarray, curves, turn: np.ndarray) -> np.ndarray:
         lily, point = np.divmod(ids, len(self.stamen_pos))
         return self._place(self.stamen_nrm[point], lily, turn, False)
-
     def _place(self, local: np.ndarray, lily: np.ndarray, turn: np.ndarray, moved: bool) -> np.ndarray:
         world = np.einsum("ij,ijk->ik", local, (self.frames @ turn)[lily])
         return world + (self.origins @ turn)[lily] if moved else world
@@ -997,7 +996,8 @@ def fit_size(window: pygame.Surface, width: int, height: int) -> tuple[int, int]
     return max(160, round(width * fit)), max(284, round(height * fit))
 
 
-def present(window: pygame.Surface, canvas: pygame.Surface, size: tuple[int, int]) -> None:    if canvas.get_size() != size:
+def present(window: pygame.Surface, canvas: pygame.Surface, size: tuple[int, int]) -> None:
+    if canvas.get_size() != size:
         canvas = pygame.transform.smoothscale(canvas, size)
     w, h = window.get_size()
     window.fill(BACKGROUND)
